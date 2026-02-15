@@ -1,42 +1,21 @@
-FROM php:8.2-cli
+# /api/Dockerfile
+FROM php:8.2-fpm
 
-# Install system dependencies
+# Instalar dependencias del sistema y extensiones requeridas por el examen
 RUN apt-get update && apt-get install -y \
     git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    zip \
     unzip \
-    libpq-dev \
-    && docker-php-ext-install pdo pdo_pgsql mbstring exif pcntl bcmath gd
+    libzip-dev \
+    libicu-dev \
+    && docker-php-ext-install pdo_mysql intl zip
 
-# Install Composer
+# Instalar Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Set working directory
-WORKDIR /app
+WORKDIR /var/www/symfony
 
-# Copy composer files
-COPY composer.json ./
-COPY composer.lock* ./
-
-# Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-scripts --ignore-platform-reqs
-
-# Copy application code
+# Copiar el código
 COPY . .
 
-# Generate autoload files
-RUN composer dump-autoload --optimize
-
-# Create necessary directories and set permissions
-RUN mkdir -p /app/var/cache /app/var/log /app/var/sessions
-RUN chmod -R 775 /app/var
-
-# Expose the port
-EXPOSE $PORT
-
-# Start PHP development server
-CMD php -S 0.0.0.0:${PORT:-8080} -t public
+# Permisos
+RUN chown -R www-data:www-data /var/www/symfony
